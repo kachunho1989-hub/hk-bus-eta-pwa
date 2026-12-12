@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hk-bus-eta-v2';
+const CACHE_NAME = 'hk-bus-eta-v3';
 const APP_SHELL = [
   './',
   './index.html',

@@ -367,6 +367,10 @@ const els = {
   mtrNewsFilter: $('mtr-news-filter'),
   btnMtrNewsAll: $('btn-mtr-news-all'),
   mtrNewsList: $('mtr-news-list'),
+  viewTraffic: $('view-traffic'),
+  btnOpenTrafficNews: $('btn-open-traffic-news'),
+  trafficEntryDot: $('traffic-entry-dot'),
+  trafficEntrySub: $('traffic-entry-sub'),
   mtrLinesList: $('mtr-lines-list'),
 
   // Nearby
@@ -444,6 +448,7 @@ function updateSegmented(container, val) {
 function switchTab(tabName) {
   state.activeTab = tabName;
   state.currentRoute = null;
+  state.trafficPageOpen = false;
   state.expandedStopKey = null;
   setKeypadOpen(false);
 
@@ -475,10 +480,30 @@ function switchTab(tabName) {
   resetCountdown();
 }
 
+function openTrafficPage() {
+  state.trafficPageOpen = true;
+  document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+  els.viewTraffic.classList.add('active');
+  els.mainContent.scrollTop = 0;
+  renderMtrNews();
+  updateHeader();
+}
+
+function closeTrafficPage() {
+  state.trafficPageOpen = false;
+  switchTab('mtr');
+}
+
 function updateHeader() {
   if (state.currentRoute) {
     els.headerTitle.textContent = `${coLabel(state.currentRoute.co)} ${state.currentRoute.route}`;
     els.headerSubtitle.textContent = `${t('to')} ${pickName(state.currentRoute.destTc, state.currentRoute.destEn)}`;
+    els.btnBack.classList.remove('hidden');
+    return;
+  }
+  if (state.trafficPageOpen) {
+    els.headerTitle.textContent = t('mtrNewsTitle');
+    els.headerSubtitle.textContent = state.settings.lang === 'en' ? 'Transport Dept. Real-Time Alerts' : '運輸署特別交通及鐵路消息';
     els.btnBack.classList.remove('hidden');
     return;
   }
@@ -1357,11 +1382,25 @@ function renderMtrNews() {
   const totalCount = state.mtrNews.length;
   els.btnMtrNewsAll.textContent = `${t('mtrNewsAll')} (${totalCount})`;
 
+  // Update compact 1-line entry card on the MTR tab
+  if (els.trafficEntryDot && els.trafficEntrySub) {
+    els.trafficEntryDot.classList.toggle('hidden', mtrOnly.length === 0);
+    if (totalCount === 0) {
+      els.trafficEntrySub.textContent = state.settings.lang === 'en' ? 'No active traffic alerts' : '目前沒有特別交通消息';
+    } else if (state.settings.lang === 'en') {
+      els.trafficEntrySub.textContent = `MTR ${mtrOnly.length} · All ${totalCount} alerts`;
+    } else {
+      els.trafficEntrySub.textContent = mtrOnly.length > 0
+        ? `港鐵 ${mtrOnly.length} 則 · 全部 ${totalCount} 則特別消息`
+        : `全部 ${totalCount} 則交通消息（點擊查看）`;
+    }
+  }
+
   els.mtrNewsFilter.querySelectorAll('.mtr-news-tab').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.filter === state.mtrNewsFilter);
   });
 
-  const list = state.mtrNewsFilter === 'mtr' ? mtrOnly : state.mtrNews.slice(0, 12);
+  const list = state.mtrNewsFilter === 'mtr' ? mtrOnly : state.mtrNews.slice(0, 30);
   if (list.length === 0) {
     els.mtrNewsList.innerHTML = `<div class="mtr-news-empty">${esc(
       state.mtrNewsFilter === 'mtr' ? t('mtrNoMtrNews') : t('mtrNoAnyNews')
@@ -1628,7 +1667,14 @@ function bindEvents() {
   });
 
   // Back & Refresh
-  els.btnBack.addEventListener('click', closeRouteDetail);
+  els.btnBack.addEventListener('click', () => {
+    if (state.trafficPageOpen) {
+      closeTrafficPage();
+    } else {
+      closeRouteDetail();
+    }
+  });
+  els.btnOpenTrafficNews.addEventListener('click', openTrafficPage);
   els.btnRefresh.addEventListener('click', triggerManualRefresh);
 
   // Dismiss iOS install banner

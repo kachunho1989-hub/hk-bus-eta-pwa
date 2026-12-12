@@ -155,17 +155,17 @@
           <div id="mtr-pinned-list" class="card-stack"></div>
         </div>
 
-        <!-- Special Traffic News (MTR / All) -->
-        <div id="mtr-news-wrap" class="mtr-section">
-          <div class="mtr-section-head">
-            <span class="section-label" data-i18n="mtrNewsTitle">特別交通消息</span>
-            <div class="mtr-news-tabs" id="mtr-news-filter">
-              <button class="mtr-news-tab active" data-filter="mtr" data-i18n="mtrNewsMtr">港鐵</button>
-              <button class="mtr-news-tab" data-filter="all" id="btn-mtr-news-all" data-i18n="mtrNewsAll">全部</button>
+        <!-- Compact Entry Card -> Opens Dedicated Special Traffic News Page -->
+        <button id="btn-open-traffic-news" class="traffic-entry-card" type="button">
+          <div class="traffic-entry-left">
+            <span id="traffic-entry-dot" class="traffic-entry-dot hidden"></span>
+            <div class="traffic-entry-text">
+              <strong data-i18n="mtrNewsTitle">特別交通消息</strong>
+              <span id="traffic-entry-sub" class="traffic-entry-sub">讀取運輸署特別交通消息...</span>
             </div>
           </div>
-          <div id="mtr-news-list" class="mtr-news-list"></div>
-        </div>
+          <svg class="traffic-entry-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
 
         <!-- All 10 MTR Lines -->
         <div class="mtr-section">
@@ -174,6 +174,20 @@
             <span class="mtr-tap-hint" data-i18n="mtrTapHint">點擊路線查看車站班次及替代巴士</span>
           </div>
           <div id="mtr-lines-list" class="card-stack"></div>
+        </div>
+      </section>
+
+      <!-- DEDICATED PAGE: SPECIAL TRAFFIC NEWS (特別交通消息) -->
+      <section id="view-traffic" class="view" aria-label="特別交通消息">
+        <div id="mtr-news-wrap" class="mtr-section" style="margin-top: 0;">
+          <div class="mtr-section-head">
+            <span class="section-label" data-i18n="mtrNewsTitle">特別交通消息</span>
+            <div class="mtr-news-tabs" id="mtr-news-filter">
+              <button class="mtr-news-tab active" data-filter="mtr" data-i18n="mtrNewsMtr">港鐵</button>
+              <button class="mtr-news-tab" data-filter="all" id="btn-mtr-news-all" data-i18n="mtrNewsAll">全部</button>
+            </div>
+          </div>
+          <div id="mtr-news-list" class="mtr-news-list"></div>
         </div>
       </section>
 
