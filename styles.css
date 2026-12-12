@@ -1361,7 +1361,7 @@ button {
   -webkit-backdrop-filter: saturate(180%) blur(22px);
   border-top: 1px solid var(--border-subtle);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   z-index: 30;
 }
 
@@ -1377,12 +1377,584 @@ button {
   transition: color 0.15s ease;
 }
 
+.tab-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-alert-dot {
+  position: absolute;
+  top: -2px;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 1.5px solid var(--bg-surface);
+  animation: mtrPulse 1.6s infinite;
+}
+
 .tab-btn.active {
   color: var(--accent);
 }
 
 .tab-btn:active {
   transform: scale(0.92);
+}
+
+/* ==========================================================================
+   MTR Delay Monitor & Live Next-Train ETA View
+   ========================================================================== */
+@keyframes mtrPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.72; }
+}
+
+.mtr-hero {
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.mtr-hero-ok {
+  border-color: rgba(16, 185, 129, 0.32);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.13), var(--bg-surface) 62%);
+}
+
+.mtr-hero-delay {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), var(--bg-surface) 65%);
+}
+
+.mtr-hero-disrupted {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), var(--bg-surface) 65%);
+}
+
+.mtr-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mtr-status-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-muted);
+}
+
+.mtr-hero-ok .mtr-status-dot {
+  background: #10b981;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+}
+
+.mtr-hero-delay .mtr-status-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.24);
+  animation: mtrPulse 1.4s infinite;
+}
+
+.mtr-hero-disrupted .mtr-status-dot {
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.26);
+  animation: mtrPulse 1.2s infinite;
+}
+
+.mtr-hero-desc {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.mtr-hero-meta {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.mtr-rescan-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mtr-rescan-btn:active {
+  transform: scale(0.95);
+}
+
+.mtr-section {
+  margin-bottom: 16px;
+}
+
+.mtr-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}
+
+.mtr-tap-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mtr-news-tabs {
+  display: inline-flex;
+  background: var(--bg-surface-alt);
+  padding: 2px;
+  border-radius: 999px;
+  gap: 2px;
+}
+
+.mtr-news-tab {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mtr-news-tab.active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.mtr-news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mtr-news-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.mtr-news-item.is-mtr {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), var(--bg-surface) 75%);
+}
+
+.mtr-news-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mtr-news-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--bg-surface-alt);
+  color: var(--text-secondary);
+}
+
+.mtr-news-item.is-mtr .mtr-news-tag {
+  background: rgba(239, 68, 68, 0.18);
+  color: #ef4444;
+}
+
+.mtr-news-empty {
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* MTR Line Cards */
+.mtr-line-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.mtr-line-card.is-delay {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.mtr-line-card.is-disrupted {
+  border-color: rgba(239, 68, 68, 0.65);
+}
+
+.mtr-line-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 13px;
+  text-align: left;
+}
+
+.mtr-line-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mtr-color-bar {
+  width: 6px;
+  height: 36px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.mtr-line-info {
+  min-width: 0;
+}
+
+.mtr-line-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mtr-line-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mtr-line-code {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  letter-spacing: 0.03em;
+}
+
+.mtr-line-termini {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mtr-line-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mtr-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mtr-badge-ok {
+  background: rgba(16, 185, 129, 0.13);
+  color: var(--eta-soon);
+}
+
+.mtr-badge-delay {
+  background: rgba(245, 158, 11, 0.18);
+  color: #d97706;
+}
+
+.mtr-badge-disrupted {
+  background: rgba(239, 68, 68, 0.18);
+  color: #ef4444;
+}
+
+.mtr-badge-err {
+  background: var(--bg-surface-alt);
+  color: var(--text-muted);
+}
+
+.mtr-chevron {
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.mtr-line-card.expanded .mtr-chevron {
+  transform: rotate(180deg);
+}
+
+.mtr-incident-banner {
+  margin: 0 13px 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.mtr-incident-banner a {
+  display: inline-block;
+  margin-top: 4px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Expanded Line Drawer */
+.mtr-line-body {
+  border-top: 1px solid var(--border-subtle);
+  padding: 12px 13px 14px;
+  background: var(--bg-canvas);
+}
+
+.mtr-sta-scroller {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+}
+
+.mtr-sta-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.mtr-sta-pill {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.mtr-sta-pill.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.mtr-sta-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mtr-sta-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mtr-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.mtr-pin-btn.pinned {
+  color: var(--star-active);
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.mtr-dir-block {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  margin-bottom: 8px;
+}
+
+.mtr-dir-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.mtr-train-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13.5px;
+}
+
+.mtr-train-row:first-of-type {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.mtr-train-dest {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mtr-plat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--bg-surface-alt);
+  color: var(--text-secondary);
+}
+
+.mtr-train-eta {
+  font-weight: 800;
+  color: var(--eta-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+.mtr-train-eta.soon {
+  color: var(--eta-soon);
+}
+
+.mtr-alt-bus-box {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.mtr-alt-bus-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 7px;
+}
+
+.mtr-alt-bus-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mtr-bus-chip {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mtr-bus-chip:active {
+  transform: scale(0.95);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Pinned MTR Station Cards */
+.mtr-pinned-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 13px;
+  box-shadow: var(--shadow-sm);
+}
+
+.mtr-pinned-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mtr-pinned-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mtr-pinned-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mtr-pinned-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.mtr-pinned-col {
+  background: var(--bg-canvas);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+}
+
+.mtr-pinned-dest {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mtr-pinned-times {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Loading Skeletons */

@@ -1,9 +1,10 @@
-const CACHE_NAME = 'hk-bus-eta-v1';
+const CACHE_NAME = 'hk-bus-eta-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './api.js',
+  './mtr.js',
   './app.js',
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
@@ -37,10 +38,11 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never cache live ETA API requests in the app shell cache — always go network-first
+  // Never cache live ETA / MTR / Traffic News API requests in the app shell cache
   if (
     url.hostname.includes('data.etabus.gov.hk') ||
-    url.hostname.includes('rt.data.gov.hk')
+    url.hostname.includes('rt.data.gov.hk') ||
+    url.hostname.includes('resource.data.one.gov.hk')
   ) {
     event.respondWith(fetch(request));
     return;

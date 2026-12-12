@@ -9,6 +9,14 @@ import {
   formatMinutes,
   formatClock,
 } from './api.js';
+import {
+  MTR_LINES,
+  MTR_LINE_MAP,
+  getStationName,
+  fetchMtrSchedule,
+  scanAllMtrLines,
+  fetchSpecialTrafficNews,
+} from './mtr.js';
 
 // ============================================================================
 // Constants & I18N
@@ -17,6 +25,7 @@ const STORAGE_KEYS = {
   BOOKMARKS: 'hkbus_bookmarks_v1',
   RECENT: 'hkbus_recent_v1',
   SETTINGS: 'hkbus_settings_v1',
+  MTR_PINNED: 'hkbus_mtr_pinned_v1',
 };
 
 const CO_LABELS = {
@@ -39,8 +48,45 @@ const I18N = {
     appSubtitle: '九巴・龍運・城巴・嶼巴',
     tabBookmarks: '常用',
     tabSearch: '搜尋',
+    tabMtr: '港鐵',
     tabNearby: '附近',
     tabSettings: '設定',
+    mtrSubtitle: '全港 10 條港鐵路線延誤監察・實時班次',
+    mtrScanNow: '立即檢查',
+    mtrScanning: '正在掃描全港 10 條港鐵路線...',
+    mtrScanningDesc: '連接港鐵開放數據 API 及運輸署特別交通消息',
+    mtrAllOkTitle: '全港 10 條港鐵路線服務正常',
+    mtrAllOkDesc: '未偵測到列車延誤或服務受阻',
+    mtrAllErrTitle: '暫時未能連接港鐵實時數據',
+    mtrAllErrDesc: '請檢查網絡連線或按「立即檢查」重試',
+    mtrPartialOkTitle: (ok, total) => `已檢查 ${ok}/${total} 條港鐵路線（暫無延誤）`,
+    mtrDelayTitle: (n) => `偵測到 ${n} 條港鐵路線延誤`,
+    mtrDisruptedTitle: (n) => `警告：${n} 條港鐵路線服務受阻`,
+    mtrAffectedPrefix: '受影響路線：',
+    mtrLastChecked: (time) => `最後更新：${time}`,
+    mtrPinnedTitle: '常用港鐵站',
+    mtrNewsTitle: '特別交通消息',
+    mtrNewsMtr: '港鐵',
+    mtrNewsAll: '全部',
+    mtrNoMtrNews: '目前未有港鐵相關特別交通消息',
+    mtrNoAnyNews: '目前未有特別交通消息',
+    mtrNewsTagMtr: '港鐵／鐵路',
+    mtrNewsTagRoad: '交通消息',
+    mtrAllLinesTitle: '全港 10 條港鐵路線狀態',
+    mtrTapHint: '點擊查看車站班次及替代巴士',
+    mtrStatusOk: '正常',
+    mtrStatusDelay: '延誤',
+    mtrStatusDisrupted: '受阻',
+    mtrStatusErr: '無法讀取',
+    mtrPinSta: '收藏此站',
+    mtrPinnedSta: '已收藏',
+    mtrAddedPin: '已加入常用港鐵站',
+    mtrRemovedPin: '已移除常用港鐵站',
+    mtrPlat: (p) => `${p} 號月台`,
+    mtrArriving: '即將到達',
+    mtrNoTrain: '暫無列車班次資料（或非服務時間）',
+    mtrAltBusTitle: '延誤替代巴士路線（按此查即時班次）：',
+    mtrOfficialNotice: '查看港鐵官方通告',
     installTitle: '加入 iPhone 主畫面',
     installDesc: '按下方「分享」按鈕，選擇「加入主畫面」，即可像原生 App 一樣全螢幕使用。',
     noBookmarksTitle: '未有常用車站',
@@ -91,8 +137,45 @@ const I18N = {
     appSubtitle: 'KMB · LWB · Citybus · NLB',
     tabBookmarks: 'Saved',
     tabSearch: 'Search',
+    tabMtr: 'MTR',
     tabNearby: 'Nearby',
     tabSettings: 'Settings',
+    mtrSubtitle: '10 MTR Lines Delay Monitor · Live Trains',
+    mtrScanNow: 'Check Now',
+    mtrScanning: 'Scanning all 10 MTR lines...',
+    mtrScanningDesc: 'Connecting to MTR Open Data & TD Special Traffic News',
+    mtrAllOkTitle: 'All 10 MTR Lines Operating Normally',
+    mtrAllOkDesc: 'No train delays or service disruptions detected',
+    mtrAllErrTitle: 'Unable to Reach MTR Live Data',
+    mtrAllErrDesc: 'Check your network connection or tap Check Now to retry',
+    mtrPartialOkTitle: (ok, total) => `Checked ${ok}/${total} MTR lines (no delays)`,
+    mtrDelayTitle: (n) => `Delay Detected on ${n} MTR Line(s)`,
+    mtrDisruptedTitle: (n) => `Alert: Service Disrupted on ${n} Line(s)`,
+    mtrAffectedPrefix: 'Affected: ',
+    mtrLastChecked: (time) => `Updated: ${time}`,
+    mtrPinnedTitle: 'Pinned MTR Stations',
+    mtrNewsTitle: 'Special Traffic News',
+    mtrNewsMtr: 'MTR',
+    mtrNewsAll: 'All',
+    mtrNoMtrNews: 'No MTR special traffic news at the moment',
+    mtrNoAnyNews: 'No special traffic news at the moment',
+    mtrNewsTagMtr: 'MTR / Rail',
+    mtrNewsTagRoad: 'Traffic',
+    mtrAllLinesTitle: 'All 10 MTR Lines Status',
+    mtrTapHint: 'Tap a line for station ETAs & alt buses',
+    mtrStatusOk: 'Normal',
+    mtrStatusDelay: 'Delayed',
+    mtrStatusDisrupted: 'Disrupted',
+    mtrStatusErr: 'Unavailable',
+    mtrPinSta: 'Pin Station',
+    mtrPinnedSta: 'Pinned',
+    mtrAddedPin: 'Pinned MTR station',
+    mtrRemovedPin: 'Unpinned MTR station',
+    mtrPlat: (p) => `Plat ${p}`,
+    mtrArriving: 'Arriving',
+    mtrNoTrain: 'No live train data (or outside service hours)',
+    mtrAltBusTitle: 'Alternative Bus Routes (tap for live ETA):',
+    mtrOfficialNotice: 'View official MTR notice',
     installTitle: 'Add to iPhone Home Screen',
     installDesc: 'Tap Share below and choose "Add to Home Screen" for a native full-screen app experience.',
     noBookmarksTitle: 'No Saved Stops Yet',
@@ -177,6 +260,17 @@ const state = {
   countdown: 30,
   countdownTimer: null,
   nearbyLoaded: false,
+
+  // MTR Delay Monitor & Live Station ETAs
+  mtrLoaded: false,
+  mtrLoading: false,
+  mtrScan: null, // { byLine, delayedLines, disruptedLines, hasAlert, checkedAt }
+  mtrNews: [],
+  mtrNewsFilter: 'mtr', // 'mtr' | 'all'
+  mtrExpandedLine: null, // e.g. 'TWL'
+  mtrSelectedStaByLine: {}, // { TWL: 'MOK', ... }
+  mtrStationCache: new Map(), // `${line}:${sta}` -> schedule obj
+  mtrPinned: loadJSON(STORAGE_KEYS.MTR_PINNED, []), // [{ line, sta }]
 };
 
 function loadJSON(key, fallback) {
@@ -236,6 +330,7 @@ const els = {
   // Views
   viewBookmarks: $('view-bookmarks'),
   viewSearch: $('view-search'),
+  viewMtr: $('view-mtr'),
   viewNearby: $('view-nearby'),
   viewSettings: $('view-settings'),
   viewRoute: $('view-route'),
@@ -259,6 +354,20 @@ const els = {
   searchStatus: $('search-status'),
   routeResults: $('route-results'),
   busKeypad: $('bus-keypad'),
+
+  // MTR
+  mtrTabBadge: $('mtr-tab-badge'),
+  mtrHero: $('mtr-hero'),
+  mtrHeroTitle: $('mtr-hero-title'),
+  mtrHeroDesc: $('mtr-hero-desc'),
+  mtrLastChecked: $('mtr-last-checked'),
+  btnMtrScan: $('btn-mtr-scan'),
+  mtrPinnedWrap: $('mtr-pinned-wrap'),
+  mtrPinnedList: $('mtr-pinned-list'),
+  mtrNewsFilter: $('mtr-news-filter'),
+  btnMtrNewsAll: $('btn-mtr-news-all'),
+  mtrNewsList: $('mtr-news-list'),
+  mtrLinesList: $('mtr-lines-list'),
 
   // Nearby
   btnLocate: $('btn-locate'),
@@ -318,6 +427,7 @@ function applyLanguage() {
   renderBookmarks();
   renderRecentSearches();
   renderSearchResults();
+  renderMtrView();
   if (state.currentRoute) renderRouteDetail();
   updateCacheStats();
 }
@@ -354,6 +464,9 @@ function switchTab(tabName) {
   } else if (tabName === 'search') {
     renderRecentSearches();
     renderSearchResults();
+  } else if (tabName === 'mtr') {
+    renderMtrView();
+    refreshMtrAll();
   } else if (tabName === 'nearby' && !state.nearbyLoaded) {
     loadNearbyStops();
   } else if (tabName === 'settings') {
@@ -376,6 +489,9 @@ function updateHeader() {
   } else if (state.activeTab === 'search') {
     els.headerTitle.textContent = t('tabSearch');
     els.headerSubtitle.textContent = t('appSubtitle');
+  } else if (state.activeTab === 'mtr') {
+    els.headerTitle.textContent = t('tabMtr');
+    els.headerSubtitle.textContent = t('mtrSubtitle');
   } else if (state.activeTab === 'nearby') {
     els.headerTitle.textContent = t('tabNearby');
     els.headerSubtitle.textContent = t('appSubtitle');
@@ -999,6 +1115,458 @@ function spinRefreshIcon(spinning) {
   els.refreshIcon.classList.toggle('spin', spinning);
 }
 
+// ============================================================================
+// MTR Delay Monitor, Special Traffic News & Live Station ETAs
+// ============================================================================
+function isMtrPinned(line, sta) {
+  return state.mtrPinned.some((p) => p.line === line && p.sta === sta);
+}
+
+function toggleMtrPin(line, sta) {
+  if (isMtrPinned(line, sta)) {
+    state.mtrPinned = state.mtrPinned.filter((p) => !(p.line === line && p.sta === sta));
+    showToast(t('mtrRemovedPin'));
+  } else {
+    state.mtrPinned.unshift({ line, sta });
+    showToast(t('mtrAddedPin'));
+  }
+  saveJSON(STORAGE_KEYS.MTR_PINNED, state.mtrPinned);
+  renderMtrView();
+}
+
+function formatMtrTtnt(ttnt) {
+  if (ttnt === null || Number.isNaN(ttnt)) return '—';
+  if (ttnt <= 0) return t('mtrArriving');
+  return `${ttnt} ${t('min')}`;
+}
+
+function formatMtrTimeHMS(date) {
+  if (!date) return '—';
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const ss = String(date.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+function updateMtrTabBadge() {
+  const hasLineAlert = Boolean(state.mtrScan?.hasAlert);
+  const hasMtrNews = state.mtrNews.some((n) => n.isMtr);
+  els.mtrTabBadge.classList.toggle('hidden', !(hasLineAlert || hasMtrNews));
+}
+
+async function refreshMtrAll(silent = false) {
+  if (state.mtrLoading) return;
+  state.mtrLoading = true;
+  if (!silent) {
+    els.refreshIcon.classList.add('spin');
+    renderMtrHero();
+  }
+
+  try {
+    const preferred = new Map();
+    for (const p of state.mtrPinned) {
+      if (!preferred.has(p.line)) preferred.set(p.line, p.sta);
+    }
+    for (const [line, sta] of Object.entries(state.mtrSelectedStaByLine)) {
+      preferred.set(line, sta);
+    }
+
+    const [scan, news] = await Promise.all([
+      scanAllMtrLines(state.settings.lang, preferred),
+      fetchSpecialTrafficNews(),
+    ]);
+
+    state.mtrScan = scan;
+    state.mtrNews = news;
+    state.mtrLoaded = true;
+
+    for (const [line, res] of scan.byLine.entries()) {
+      state.mtrStationCache.set(`${line}:${res.sta}`, res);
+    }
+
+    // Also fetch any additional pinned stations that were not the single probe station for their line
+    const extraPins = state.mtrPinned.filter((p) => {
+      const scanned = scan.byLine.get(p.line);
+      return !scanned || scanned.sta !== p.sta;
+    });
+    if (extraPins.length > 0) {
+      const extraResults = await Promise.all(
+        extraPins.map((p) => fetchMtrSchedule(p.line, p.sta, state.settings.lang))
+      );
+      for (const r of extraResults) {
+        state.mtrStationCache.set(`${r.line}:${r.sta}`, r);
+      }
+    }
+
+    updateMtrTabBadge();
+  } finally {
+    state.mtrLoading = false;
+    if (!silent) {
+      els.refreshIcon.classList.remove('spin');
+    }
+    if (state.activeTab === 'mtr') {
+      renderMtrView();
+    }
+  }
+}
+
+async function loadMtrStationSchedule(line, sta) {
+  state.mtrSelectedStaByLine[line] = sta;
+  renderMtrLines();
+  const res = await fetchMtrSchedule(line, sta, state.settings.lang);
+  state.mtrStationCache.set(`${line}:${sta}`, res);
+  // If this station reports delay or disruption, reflect it immediately in line scan too
+  if (state.mtrScan?.byLine) {
+    const prev = state.mtrScan.byLine.get(line);
+    if (!prev || res.status === 0 || res.isDelay || prev.sta === sta) {
+      state.mtrScan.byLine.set(line, res);
+      state.mtrScan.delayedLines = [];
+      state.mtrScan.disruptedLines = [];
+      state.mtrScan.errorLines = [];
+      for (const [code, item] of state.mtrScan.byLine.entries()) {
+        if (item.status === 0) state.mtrScan.disruptedLines.push(code);
+        else if (item.status === -1) state.mtrScan.errorLines.push(code);
+        else if (item.isDelay) state.mtrScan.delayedLines.push(code);
+      }
+      state.mtrScan.hasAlert =
+        state.mtrScan.delayedLines.length > 0 || state.mtrScan.disruptedLines.length > 0;
+      updateMtrTabBadge();
+    }
+  }
+  renderMtrView();
+}
+
+function renderMtrHero() {
+  const hero = els.mtrHero;
+  hero.classList.remove('mtr-hero-loading', 'mtr-hero-ok', 'mtr-hero-delay', 'mtr-hero-disrupted');
+
+  if (!state.mtrScan) {
+    hero.classList.add('mtr-hero-loading');
+    els.mtrHeroTitle.textContent = t('mtrScanning');
+    els.mtrHeroDesc.textContent = t('mtrScanningDesc');
+    els.mtrLastChecked.textContent = '—';
+    return;
+  }
+
+  const { delayedLines, disruptedLines, errorLines = [], checkedAt } = state.mtrScan;
+  const lineNames = (codes) =>
+    codes
+      .map((c) => {
+        const l = MTR_LINE_MAP.get(c);
+        return l ? pickName(l.nameTc, l.nameEn) : c;
+      })
+      .join('、');
+
+  if (disruptedLines.length > 0) {
+    hero.classList.add('mtr-hero-disrupted');
+    els.mtrHeroTitle.textContent = t('mtrDisruptedTitle', disruptedLines.length);
+    els.mtrHeroDesc.textContent = `${t('mtrAffectedPrefix')}${lineNames([...disruptedLines, ...delayedLines])}`;
+  } else if (delayedLines.length > 0) {
+    hero.classList.add('mtr-hero-delay');
+    els.mtrHeroTitle.textContent = t('mtrDelayTitle', delayedLines.length);
+    els.mtrHeroDesc.textContent = `${t('mtrAffectedPrefix')}${lineNames(delayedLines)}`;
+  } else if (errorLines.length >= MTR_LINES.length) {
+    hero.classList.add('mtr-hero-loading');
+    els.mtrHeroTitle.textContent = t('mtrAllErrTitle');
+    els.mtrHeroDesc.textContent = t('mtrAllErrDesc');
+  } else if (errorLines.length > 0) {
+    hero.classList.add('mtr-hero-ok');
+    els.mtrHeroTitle.textContent = t('mtrPartialOkTitle', MTR_LINES.length - errorLines.length, MTR_LINES.length);
+    els.mtrHeroDesc.textContent = t('mtrAllOkDesc');
+  } else {
+    hero.classList.add('mtr-hero-ok');
+    els.mtrHeroTitle.textContent = t('mtrAllOkTitle');
+    els.mtrHeroDesc.textContent = t('mtrAllOkDesc');
+  }
+
+  els.mtrLastChecked.textContent = t('mtrLastChecked', formatMtrTimeHMS(checkedAt));
+}
+
+function renderMtrPinned() {
+  if (state.mtrPinned.length === 0) {
+    els.mtrPinnedWrap.classList.add('hidden');
+    return;
+  }
+  els.mtrPinnedWrap.classList.remove('hidden');
+
+  const lang = state.settings.lang;
+  els.mtrPinnedList.innerHTML = state.mtrPinned
+    .map((pin) => {
+      const lineObj = MTR_LINE_MAP.get(pin.line);
+      if (!lineObj) return '';
+      const sched = state.mtrStationCache.get(`${pin.line}:${pin.sta}`);
+      const staName = getStationName(pin.sta, lang);
+      const lineName = pickName(lineObj.nameTc, lineObj.nameEn);
+
+      let badgeHtml = `<span class="mtr-badge mtr-badge-err">...</span>`;
+      if (sched) {
+        if (sched.status === 0) {
+          badgeHtml = `<span class="mtr-badge mtr-badge-disrupted">${esc(t('mtrStatusDisrupted'))}</span>`;
+        } else if (sched.status === -1) {
+          badgeHtml = `<span class="mtr-badge mtr-badge-err">${esc(t('mtrStatusErr'))}</span>`;
+        } else if (sched.isDelay) {
+          badgeHtml = `<span class="mtr-badge mtr-badge-delay">${esc(t('mtrStatusDelay'))}</span>`;
+        } else {
+          badgeHtml = `<span class="mtr-badge mtr-badge-ok">${esc(t('mtrStatusOk'))}</span>`;
+        }
+      }
+
+      const renderDirSummary = (trains) => {
+        if (!trains || trains.length === 0) return '';
+        const destName = getStationName(trains[0].dest, lang);
+        const times = trains
+          .slice(0, 2)
+          .map((tr) => formatMtrTtnt(tr.ttnt))
+          .join(' / ');
+        return `
+          <div class="mtr-pinned-col">
+            <div class="mtr-pinned-dest">${esc(t('to'))} ${esc(destName)}</div>
+            <div class="mtr-pinned-times">${esc(times)}</div>
+          </div>
+        `;
+      };
+
+      const upHtml = renderDirSummary(sched?.up);
+      const downHtml = renderDirSummary(sched?.down);
+      const bodyHtml =
+        upHtml || downHtml
+          ? `<div class="mtr-pinned-grid">${upHtml}${downHtml}</div>`
+          : `<div class="mtr-pinned-dest">${esc(sched ? t('mtrNoTrain') : t('loadingEta'))}</div>`;
+
+      return `
+        <article class="mtr-pinned-card" data-open-mtr-pin="${esc(pin.line)}:${esc(pin.sta)}">
+          <div class="mtr-pinned-head">
+            <div class="mtr-pinned-left">
+              <span class="mtr-line-code" style="background:${lineObj.color};color:${lineObj.fg}">${esc(lineName)}</span>
+              <span class="mtr-pinned-title">${esc(staName)}</span>
+            </div>
+            <div class="mtr-line-right">
+              ${badgeHtml}
+              <button class="star-btn active" data-unpin-mtr="${esc(pin.line)}:${esc(pin.sta)}" aria-label="移除收藏">★</button>
+            </div>
+          </div>
+          ${bodyHtml}
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function renderMtrNews() {
+  const mtrOnly = state.mtrNews.filter((n) => n.isMtr);
+  const totalCount = state.mtrNews.length;
+  els.btnMtrNewsAll.textContent = `${t('mtrNewsAll')} (${totalCount})`;
+
+  els.mtrNewsFilter.querySelectorAll('.mtr-news-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.filter === state.mtrNewsFilter);
+  });
+
+  const list = state.mtrNewsFilter === 'mtr' ? mtrOnly : state.mtrNews.slice(0, 12);
+  if (list.length === 0) {
+    els.mtrNewsList.innerHTML = `<div class="mtr-news-empty">${esc(
+      state.mtrNewsFilter === 'mtr' ? t('mtrNoMtrNews') : t('mtrNoAnyNews')
+    )}</div>`;
+    return;
+  }
+
+  els.mtrNewsList.innerHTML = list
+    .map((item) => {
+      const text = pickName(item.tc, item.en);
+      const tag = item.isMtr ? t('mtrNewsTagMtr') : t('mtrNewsTagRoad');
+      return `
+        <div class="mtr-news-item ${item.isMtr ? 'is-mtr' : ''}">
+          <div class="mtr-news-meta">
+            <span class="mtr-news-tag">${esc(tag)}</span>
+            <span>${esc(item.refDate)}</span>
+          </div>
+          <div>${esc(text).replace(/\n/g, '<br/>')}</div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function renderMtrLines() {
+  const lang = state.settings.lang;
+
+  // Sort disrupted -> delayed -> normal (preserving canonical MTR_LINES order within each group)
+  const sortedLines = [...MTR_LINES].sort((a, b) => {
+    const sa = state.mtrScan?.byLine?.get(a.code);
+    const sb = state.mtrScan?.byLine?.get(b.code);
+    const rank = (s) => {
+      if (!s) return 2;
+      if (s.status === 0) return 0;
+      if (s.isDelay) return 1;
+      return 2;
+    };
+    return rank(sa) - rank(sb);
+  });
+
+  els.mtrLinesList.innerHTML = sortedLines
+    .map((lineObj) => {
+      const scanItem = state.mtrScan?.byLine?.get(lineObj.code);
+      const isDisrupted = scanItem?.status === 0;
+      const isDelay = !isDisrupted && Boolean(scanItem?.isDelay);
+      const isErr = scanItem?.status === -1;
+      const isExpanded = state.mtrExpandedLine === lineObj.code;
+
+      let cardStateClass = '';
+      let badgeHtml = `<span class="mtr-badge mtr-badge-err">...</span>`;
+      if (scanItem) {
+        if (isDisrupted) {
+          cardStateClass = 'is-disrupted';
+          badgeHtml = `<span class="mtr-badge mtr-badge-disrupted">${esc(t('mtrStatusDisrupted'))}</span>`;
+        } else if (isDelay) {
+          cardStateClass = 'is-delay';
+          badgeHtml = `<span class="mtr-badge mtr-badge-delay">${esc(t('mtrStatusDelay'))}</span>`;
+        } else if (isErr) {
+          badgeHtml = `<span class="mtr-badge mtr-badge-err">${esc(t('mtrStatusErr'))}</span>`;
+        } else {
+          badgeHtml = `<span class="mtr-badge mtr-badge-ok">${esc(t('mtrStatusOk'))}</span>`;
+        }
+      }
+
+      const incidentHtml =
+        isDisrupted && scanItem?.message
+          ? `
+            <div class="mtr-incident-banner">
+              <div>${esc(scanItem.message)}</div>
+              ${
+                scanItem.noticeUrl
+                  ? `<a href="${esc(scanItem.noticeUrl)}" target="_blank" rel="noopener noreferrer">${esc(t('mtrOfficialNotice'))} ↗</a>`
+                  : ''
+              }
+            </div>
+          `
+          : '';
+
+      let drawerHtml = '';
+      if (isExpanded) {
+        const selectedSta = state.mtrSelectedStaByLine[lineObj.code] || lineObj.probeSta;
+        const staSched = state.mtrStationCache.get(`${lineObj.code}:${selectedSta}`);
+        const pinned = isMtrPinned(lineObj.code, selectedSta);
+
+        const stationPillsHtml = lineObj.stations
+          .map((staCode) => {
+            const active = staCode === selectedSta ? 'active' : '';
+            return `<button class="mtr-sta-pill ${active}" data-mtr-sta="${esc(lineObj.code)}:${esc(staCode)}">${esc(getStationName(staCode, lang))}</button>`;
+          })
+          .join('');
+
+        const renderTrainGroup = (trains) => {
+          if (!trains || trains.length === 0) return '';
+          const firstDest = getStationName(trains[0].dest, lang);
+          const rows = trains
+            .map((tr) => {
+              const destName = getStationName(tr.dest, lang);
+              const soon = tr.ttnt !== null && tr.ttnt <= 2 ? 'soon' : '';
+              return `
+                <div class="mtr-train-row">
+                  <div class="mtr-train-dest">
+                    ${tr.plat ? `<span class="mtr-plat-badge">${esc(t('mtrPlat', tr.plat))}</span>` : ''}
+                    <span>${esc(t('to'))} ${esc(destName)}</span>
+                  </div>
+                  <span class="mtr-train-eta ${soon}">${esc(formatMtrTtnt(tr.ttnt))}</span>
+                </div>
+              `;
+            })
+            .join('');
+          return `
+            <div class="mtr-dir-block">
+              <div class="mtr-dir-title">${esc(t('to'))} ${esc(firstDest)}</div>
+              ${rows}
+            </div>
+          `;
+        };
+
+        let etaBodyHtml = `<div class="mtr-news-empty">${esc(t('loadingEta'))}</div>`;
+        if (staSched) {
+          const upBlock = renderTrainGroup(staSched.up);
+          const downBlock = renderTrainGroup(staSched.down);
+          etaBodyHtml =
+            upBlock || downBlock
+              ? `${upBlock}${downBlock}`
+              : `<div class="mtr-news-empty">${esc(t('mtrNoTrain'))}</div>`;
+        }
+
+        const altBusHtml = lineObj.altBuses
+          .map((rNo) => `<button class="mtr-bus-chip" data-mtr-alt-bus="${esc(rNo)}">${esc(rNo)}</button>`)
+          .join('');
+
+        drawerHtml = `
+          <div class="mtr-line-body">
+            <div class="mtr-sta-scroller">${stationPillsHtml}</div>
+            <div class="mtr-sta-head">
+              <span class="mtr-sta-title">${esc(getStationName(selectedSta, lang))}</span>
+              <button class="mtr-pin-btn ${pinned ? 'pinned' : ''}" data-pin-mtr="${esc(lineObj.code)}:${esc(selectedSta)}">
+                <span>${pinned ? '★' : '☆'}</span>
+                <span>${esc(pinned ? t('mtrPinnedSta') : t('mtrPinSta'))}</span>
+              </button>
+            </div>
+            ${etaBodyHtml}
+            <div class="mtr-alt-bus-box">
+              <div class="mtr-alt-bus-label">${esc(t('mtrAltBusTitle'))}</div>
+              <div class="mtr-alt-bus-chips">${altBusHtml}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <article class="mtr-line-card ${cardStateClass} ${isExpanded ? 'expanded' : ''}">
+          <button class="mtr-line-header" data-toggle-mtr-line="${esc(lineObj.code)}">
+            <div class="mtr-line-left">
+              <span class="mtr-color-bar" style="background:${lineObj.color}"></span>
+              <div class="mtr-line-info">
+                <div class="mtr-line-name-row">
+                  <span class="mtr-line-name">${esc(pickName(lineObj.nameTc, lineObj.nameEn))}</span>
+                  <span class="mtr-line-code" style="background:${lineObj.color};color:${lineObj.fg}">${esc(lineObj.code)}</span>
+                </div>
+                <div class="mtr-line-termini">${esc(pickName(lineObj.terminiTc, lineObj.terminiEn))}</div>
+              </div>
+            </div>
+            <div class="mtr-line-right">
+              ${badgeHtml}
+              <svg class="mtr-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </button>
+          ${incidentHtml}
+          ${drawerHtml}
+        </article>
+      `;
+    })
+    .join('');
+
+  // Keep active station pill centered in horizontal scroller
+  const activePill = els.mtrLinesList.querySelector('.mtr-sta-pill.active');
+  if (activePill && typeof activePill.scrollIntoView === 'function') {
+    activePill.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+}
+
+function renderMtrView() {
+  renderMtrHero();
+  renderMtrPinned();
+  renderMtrNews();
+  renderMtrLines();
+}
+
+function openMtrAltBus(routeNo) {
+  const upper = String(routeNo).toUpperCase();
+  const found =
+    state.routes.find((r) => r.route.toUpperCase() === upper && r.serviceType === '1' && r.bound === 'O') ||
+    state.routes.find((r) => r.route.toUpperCase() === upper);
+  if (found) {
+    openRoute(found);
+  } else {
+    switchTab('search');
+    els.searchInput.value = routeNo;
+    state.searchQuery = routeNo;
+    els.btnClearSearch.classList.remove('hidden');
+    renderSearchResults();
+  }
+}
+
 function resetCountdown() {
   clearInterval(state.countdownTimer);
   const sec = Number(state.settings.refreshSec);
@@ -1026,6 +1594,8 @@ async function triggerManualRefresh() {
     await refreshActiveRouteETAs();
   } else if (state.activeTab === 'bookmarks') {
     await refreshAllBookmarkETAs();
+  } else if (state.activeTab === 'mtr') {
+    await refreshMtrAll();
   } else if (state.activeTab === 'nearby') {
     await loadNearbyStops();
   }
@@ -1226,6 +1796,75 @@ function bindEvents() {
     }
   });
 
+  // MTR Delay Monitor & Station ETA interactions
+  els.btnMtrScan.addEventListener('click', () => refreshMtrAll(false));
+
+  els.mtrNewsFilter.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-filter]');
+    if (!btn) return;
+    state.mtrNewsFilter = btn.dataset.filter;
+    renderMtrNews();
+  });
+
+  els.mtrPinnedList.addEventListener('click', (e) => {
+    const unpinBtn = e.target.closest('[data-unpin-mtr]');
+    if (unpinBtn) {
+      e.stopPropagation();
+      const [line, sta] = unpinBtn.dataset.unpinMtr.split(':');
+      toggleMtrPin(line, sta);
+      return;
+    }
+    const card = e.target.closest('[data-open-mtr-pin]');
+    if (card) {
+      const [line, sta] = card.dataset.openMtrPin.split(':');
+      state.mtrExpandedLine = line;
+      loadMtrStationSchedule(line, sta);
+    }
+  });
+
+  els.mtrLinesList.addEventListener('click', (e) => {
+    const altBusBtn = e.target.closest('[data-mtr-alt-bus]');
+    if (altBusBtn) {
+      e.stopPropagation();
+      openMtrAltBus(altBusBtn.dataset.mtrAltBus);
+      return;
+    }
+
+    const pinBtn = e.target.closest('[data-pin-mtr]');
+    if (pinBtn) {
+      e.stopPropagation();
+      const [line, sta] = pinBtn.dataset.pinMtr.split(':');
+      toggleMtrPin(line, sta);
+      return;
+    }
+
+    const staPill = e.target.closest('[data-mtr-sta]');
+    if (staPill) {
+      e.stopPropagation();
+      const [line, sta] = staPill.dataset.mtrSta.split(':');
+      loadMtrStationSchedule(line, sta);
+      return;
+    }
+
+    const lineHeader = e.target.closest('[data-toggle-mtr-line]');
+    if (lineHeader) {
+      const code = lineHeader.dataset.toggleMtrLine;
+      if (state.mtrExpandedLine === code) {
+        state.mtrExpandedLine = null;
+        renderMtrLines();
+      } else {
+        state.mtrExpandedLine = code;
+        const lineObj = MTR_LINE_MAP.get(code);
+        const sta = state.mtrSelectedStaByLine[code] || lineObj?.probeSta;
+        if (sta) {
+          loadMtrStationSchedule(code, sta);
+        } else {
+          renderMtrLines();
+        }
+      }
+    }
+  });
+
   // Nearby stops
   els.btnLocate.addEventListener('click', loadNearbyStops);
   els.nearbyContent.addEventListener('click', (e) => {
@@ -1316,6 +1955,8 @@ async function init() {
   if (state.bookmarks.length > 0) {
     refreshAllBookmarkETAs();
   }
+  // Quietly scan MTR lines in background so delay badge lights up immediately if needed
+  refreshMtrAll(true);
   resetCountdown();
 
   // Load all routes (KMB/LWB + Citybus + NLB)

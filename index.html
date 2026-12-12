@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>香港巴士即時 ETA — 九巴・龍運・城巴・嶼巴</title>
-  <meta name="description" content="香港巴士實時到站預報 iPhone PWA，支援九巴、龍運、城巴及新大嶼山巴士即時班次查詢、常用車站收藏及附近車站定位。" />
+  <title>香港巴士・港鐵即時 — 巴士 ETA 及港鐵延誤監察</title>
+  <meta name="description" content="香港巴士及港鐵實時預報 iPhone PWA，支援九巴、龍運、城巴、嶼巴到站時間，以及全港 10 條港鐵路線即時延誤監察、下班車時間與特別交通消息。" />
 
   <!-- iPhone / iOS PWA Support -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -133,7 +133,51 @@
         <div id="route-results" class="route-list"></div>
       </section>
 
-      <!-- TAB 3: NEARBY (附近車站) -->
+      <!-- TAB 3: MTR (港鐵延誤及即時班次) -->
+      <section id="view-mtr" class="view" aria-label="港鐵延誤及班次">
+        <div id="mtr-hero" class="mtr-hero mtr-hero-loading">
+          <div class="mtr-hero-top">
+            <span class="mtr-status-dot"></span>
+            <strong id="mtr-hero-title">正在掃描全港 10 條港鐵路線...</strong>
+          </div>
+          <p id="mtr-hero-desc" class="mtr-hero-desc">連接港鐵開放數據 API 及運輸署特別交通消息</p>
+          <div class="mtr-hero-meta">
+            <span id="mtr-last-checked">—</span>
+            <button id="btn-mtr-scan" class="mtr-rescan-btn" data-i18n="mtrScanNow">立即檢查</button>
+          </div>
+        </div>
+
+        <!-- Pinned MTR Stations -->
+        <div id="mtr-pinned-wrap" class="mtr-section hidden">
+          <div class="mtr-section-head">
+            <span class="section-label" data-i18n="mtrPinnedTitle">常用港鐵站</span>
+          </div>
+          <div id="mtr-pinned-list" class="card-stack"></div>
+        </div>
+
+        <!-- Special Traffic News (MTR / All) -->
+        <div id="mtr-news-wrap" class="mtr-section">
+          <div class="mtr-section-head">
+            <span class="section-label" data-i18n="mtrNewsTitle">特別交通消息</span>
+            <div class="mtr-news-tabs" id="mtr-news-filter">
+              <button class="mtr-news-tab active" data-filter="mtr" data-i18n="mtrNewsMtr">港鐵</button>
+              <button class="mtr-news-tab" data-filter="all" id="btn-mtr-news-all" data-i18n="mtrNewsAll">全部</button>
+            </div>
+          </div>
+          <div id="mtr-news-list" class="mtr-news-list"></div>
+        </div>
+
+        <!-- All 10 MTR Lines -->
+        <div class="mtr-section">
+          <div class="mtr-section-head">
+            <span class="section-label" data-i18n="mtrAllLinesTitle">全港 10 條港鐵路線狀態</span>
+            <span class="mtr-tap-hint" data-i18n="mtrTapHint">點擊路線查看車站班次及替代巴士</span>
+          </div>
+          <div id="mtr-lines-list" class="card-stack"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: NEARBY (附近車站) -->
       <section id="view-nearby" class="view" aria-label="附近車站">
         <div class="nearby-toolbar">
           <p class="nearby-hint" data-i18n="nearbyHint">顯示你附近 450 米內九巴／龍運車站及實時到站班次</p>
@@ -204,7 +248,7 @@
 
         <div class="settings-footer">
           <p>數據來源：香港政府資料一線通（DATA.GOV.HK）</p>
-          <p>支援九巴 / 龍運、城巴 (CTB)、新大嶼山巴士 (NLB)</p>
+          <p>支援九巴 / 龍運、城巴 (CTB)、新大嶼山巴士 (NLB)、港鐵全線實時班次及運輸署特別交通消息</p>
         </div>
       </section>
 
@@ -276,6 +320,20 @@
       <button class="tab-btn" data-tab="search" id="tab-search">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <span data-i18n="tabSearch">搜尋</span>
+      </button>
+      <button class="tab-btn" data-tab="mtr" id="tab-mtr">
+        <span class="tab-icon-wrap">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="3" width="14" height="14" rx="3"/>
+            <line x1="5" y1="10" x2="19" y2="10"/>
+            <circle cx="9" cy="13.5" r="1"/>
+            <circle cx="15" cy="13.5" r="1"/>
+            <line x1="8" y1="17" x2="6" y2="21"/>
+            <line x1="16" y1="17" x2="18" y2="21"/>
+          </svg>
+          <span id="mtr-tab-badge" class="tab-alert-dot hidden" aria-label="港鐵延誤提示"></span>
+        </span>
+        <span data-i18n="tabMtr">港鐵</span>
       </button>
       <button class="tab-btn" data-tab="nearby" id="tab-nearby">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
