@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>香港巴士即時 ETA — 九巴・龍運・城巴・嶼巴</title>
+  <meta name="description" content="香港巴士實時到站預報 iPhone PWA，支援九巴、龍運、城巴及新大嶼山巴士即時班次查詢、常用車站收藏及附近車站定位。" />
+
+  <!-- iPhone / iOS PWA Support -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="香港巴士" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#0A0D12" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F3F5F8" media="(prefers-color-scheme: light)" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Offline Banner -->
+    <div id="offline-banner" class="offline-banner hidden" role="status">
+      <span>目前處於離線狀態，無法更新實時到站時間</span>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="top-bar" id="top-bar">
+      <div class="top-bar-inner">
+        <div class="top-bar-left">
+          <button id="btn-back" class="icon-btn hidden" aria-label="返回">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="brand-title-wrap">
+            <h1 id="header-title" class="header-title">香港巴士即時</h1>
+            <span id="header-subtitle" class="header-subtitle">九巴・龍運・城巴・嶼巴</span>
+          </div>
+        </div>
+        <div class="top-bar-right">
+          <span id="refresh-countdown" class="refresh-pill hidden" title="下次自動更新">30s</span>
+          <button id="btn-refresh" class="icon-btn" aria-label="立即更新">
+            <svg id="refresh-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="main-content" id="main-content">
+      <!-- TAB 1: BOOKMARKS (常用) -->
+      <section id="view-bookmarks" class="view active" aria-label="常用車站">
+        <!-- iOS Install Hint (shown only in Safari browser, not standalone PWA) -->
+        <div id="ios-install-banner" class="install-banner hidden">
+          <div class="install-banner-body">
+            <img src="./icons/icon-192.png" alt="App Icon" class="install-icon" />
+            <div class="install-text">
+              <strong data-i18n="installTitle">加入 iPhone 主畫面</strong>
+              <p data-i18n="installDesc">按下方「分享」按鈕，選擇「加入主畫面」，即可像原生 App 一樣全螢幕使用。</p>
+            </div>
+            <button id="btn-dismiss-install" class="dismiss-btn" aria-label="關閉">✕</button>
+          </div>
+        </div>
+
+        <div id="bookmarks-list" class="card-stack"></div>
+
+        <div id="bookmarks-empty" class="empty-state hidden">
+          <div class="empty-badge">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+          </div>
+          <h2 data-i18n="noBookmarksTitle">未有常用車站</h2>
+          <p data-i18n="noBookmarksDesc">搜尋路線並在車站旁按 ★ 收藏，以後一打開即可即時睇到下班車時間。</p>
+          <button id="btn-go-search" class="primary-btn" data-i18n="goSearch">立即搜尋路線</button>
+
+          <div class="quick-routes-block">
+            <div class="section-label" data-i18n="popularRoutes">熱門路線快速試用</div>
+            <div id="popular-routes-grid" class="popular-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SEARCH (搜尋路線) -->
+      <section id="view-search" class="view" aria-label="搜尋路線">
+        <div class="search-sticky">
+          <div class="search-input-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input
+              id="route-search-input"
+              type="search"
+              inputmode="search"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              placeholder="輸入路線號碼或目的地（如 1A、968、中環）"
+            />
+            <button id="btn-clear-search" class="clear-input-btn hidden" aria-label="清除搜尋">✕</button>
+            <button id="btn-toggle-keypad" class="keypad-toggle-btn" aria-label="巴士鍵盤" title="巴士快鍵">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <line x1="7" y1="8" x2="7.01" y2="8"/><line x1="12" y1="8" x2="12.01" y2="8"/><line x1="17" y1="8" x2="17.01" y2="8"/>
+                <line x1="7" y1="12" x2="7.01" y2="12"/><line x1="12" y1="12" x2="12.01" y2="12"/><line x1="17" y1="12" x2="17.01" y2="12"/>
+                <line x1="8" y1="16" x2="16" y2="16"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="filter-chips" id="operator-filters" role="tablist">
+            <button class="chip active" data-co="ALL">全部</button>
+            <button class="chip" data-co="KMB"><span class="dot dot-kmb"></span>九巴/龍運</button>
+            <button class="chip" data-co="CTB"><span class="dot dot-ctb"></span>城巴</button>
+            <button class="chip" data-co="NLB"><span class="dot dot-nlb"></span>嶼巴</button>
+          </div>
+        </div>
+
+        <div id="recent-searches-wrap" class="recent-wrap hidden">
+          <div class="recent-header">
+            <span class="section-label" data-i18n="recentSearches">最近搜尋</span>
+            <button id="btn-clear-recent" class="text-btn" data-i18n="clear">清除</button>
+          </div>
+          <div id="recent-searches-list" class="recent-chips"></div>
+        </div>
+
+        <div id="search-status" class="status-line"></div>
+        <div id="route-results" class="route-list"></div>
+      </section>
+
+      <!-- TAB 3: NEARBY (附近車站) -->
+      <section id="view-nearby" class="view" aria-label="附近車站">
+        <div class="nearby-toolbar">
+          <p class="nearby-hint" data-i18n="nearbyHint">顯示你附近 450 米內九巴／龍運車站及實時到站班次</p>
+          <button id="btn-locate" class="primary-btn compact-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            <span data-i18n="locateMe">重新定位</span>
+          </button>
+        </div>
+        <div id="nearby-content" class="card-stack"></div>
+      </section>
+
+      <!-- TAB 4: SETTINGS (設定) -->
+      <section id="view-settings" class="view" aria-label="設定">
+        <div class="settings-group">
+          <div class="settings-group-title" data-i18n="displaySettings">顯示與更新</div>
+          <div class="settings-card">
+            <div class="setting-row">
+              <span data-i18n="language">語言 Language</span>
+              <div class="segmented" id="seg-lang">
+                <button data-val="tc" class="active">繁體中文</button>
+                <button data-val="en">English</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="theme">外觀主題</span>
+              <div class="segmented" id="seg-theme">
+                <button data-val="auto" class="active">自動</button>
+                <button data-val="dark">深色</button>
+                <button data-val="light">淺色</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="autoRefresh">自動更新</span>
+              <div class="segmented" id="seg-refresh">
+                <button data-val="15">15秒</button>
+                <button data-val="30" class="active">30秒</button>
+                <button data-val="60">60秒</button>
+                <button data-val="0">關閉</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title" data-i18n="dataCache">路線資料庫</div>
+          <div class="settings-card">
+            <div class="setting-row">
+              <div>
+                <div data-i18n="cachedRoutes">已載入路線</div>
+                <div id="cache-stats" class="setting-sub">讀取中...</div>
+              </div>
+              <button id="btn-clear-cache" class="secondary-btn" data-i18n="refreshDb">重新下載</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title" data-i18n="iphoneGuideTitle">iPhone 安裝教學</div>
+          <div class="settings-card guide-card">
+            <ol class="guide-steps">
+              <li>使用 iPhone <strong>Safari</strong> 開啟本網站</li>
+              <li>點擊底部工具列的 <strong>分享</strong> 圖示（方格加向上箭咀）</li>
+              <li>向下捲動並點選 <strong>「加入主畫面」</strong></li>
+              <li>點選右上角 <strong>「加入」</strong>，即可在主畫面一按即開</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="settings-footer">
+          <p>數據來源：香港政府資料一線通（DATA.GOV.HK）</p>
+          <p>支援九巴 / 龍運、城巴 (CTB)、新大嶼山巴士 (NLB)</p>
+        </div>
+      </section>
+
+      <!-- ROUTE DETAIL VIEW (Overlay Panel) -->
+      <section id="view-route" class="view route-detail-view" aria-label="路線詳情">
+        <div class="route-hero" id="route-hero">
+          <div class="route-hero-top">
+            <div class="route-hero-badges">
+              <span id="detail-co-badge" class="co-badge">九巴</span>
+              <span id="detail-route-no" class="detail-route-no">1A</span>
+            </div>
+            <button id="btn-flip-dir" class="flip-btn" aria-label="調轉方向">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+              </svg>
+              <span data-i18n="flipDir">調轉方向</span>
+            </button>
+          </div>
+          <div class="route-hero-dest">
+            <span class="dest-prefix" data-i18n="to">往</span>
+            <span id="detail-dest-name" class="detail-dest-name">—</span>
+          </div>
+          <div id="detail-orig-name" class="route-hero-orig"></div>
+          <div id="detail-service-tabs" class="service-tabs hidden"></div>
+        </div>
+
+        <div id="route-stops-list" class="stops-timeline"></div>
+      </section>
+    </main>
+
+    <!-- Custom One-Handed HK Bus Keypad Drawer (Search Tab) -->
+    <div id="bus-keypad" class="bus-keypad hidden" aria-label="巴士路線快速鍵盤">
+      <div class="keypad-letters">
+        <button class="kp-key kp-letter" data-key="A">A</button>
+        <button class="kp-key kp-letter" data-key="B">B</button>
+        <button class="kp-key kp-letter" data-key="E">E</button>
+        <button class="kp-key kp-letter" data-key="H">H</button>
+        <button class="kp-key kp-letter" data-key="K">K</button>
+        <button class="kp-key kp-letter" data-key="M">M</button>
+        <button class="kp-key kp-letter" data-key="N">N</button>
+        <button class="kp-key kp-letter" data-key="P">P</button>
+        <button class="kp-key kp-letter" data-key="R">R</button>
+        <button class="kp-key kp-letter" data-key="S">S</button>
+        <button class="kp-key kp-letter" data-key="X">X</button>
+      </div>
+      <div class="keypad-nums">
+        <button class="kp-key" data-key="1">1</button>
+        <button class="kp-key" data-key="2">2</button>
+        <button class="kp-key" data-key="3">3</button>
+        <button class="kp-key" data-key="4">4</button>
+        <button class="kp-key" data-key="5">5</button>
+        <button class="kp-key" data-key="6">6</button>
+        <button class="kp-key" data-key="7">7</button>
+        <button class="kp-key" data-key="8">8</button>
+        <button class="kp-key" data-key="9">9</button>
+        <button class="kp-key kp-action" data-key="CLEAR">清除</button>
+        <button class="kp-key" data-key="0">0</button>
+        <button class="kp-key kp-action" data-key="BACK">⌫</button>
+      </div>
+    </div>
+
+    <!-- Bottom Tab Bar (iOS Native Style) -->
+    <nav class="tab-bar" id="tab-bar" aria-label="主導覽">
+      <button class="tab-btn active" data-tab="bookmarks" id="tab-bookmarks">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span data-i18n="tabBookmarks">常用</span>
+      </button>
+      <button class="tab-btn" data-tab="search" id="tab-search">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span data-i18n="tabSearch">搜尋</span>
+      </button>
+      <button class="tab-btn" data-tab="nearby" id="tab-nearby">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span data-i18n="tabNearby">附近</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" id="tab-settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span data-i18n="tabSettings">設定</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
